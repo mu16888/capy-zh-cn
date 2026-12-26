@@ -2,7 +2,7 @@
 
 给 [Capy](https://capy.ai) Windows 桌面端做的简体中文汉化。Capy 目前没有界面语言设置，这个补丁在客户端本地渲染页面里注入一个小型 DOM 翻译脚本，把界面英文文案替换成中文，不改动 Capy 的 JavaScript 逻辑，也不影响会话数据、账号和计费。
 
-- 适用版本：Capy 桌面端 Windows x64 **0.13.3**（`%LOCALAPPDATA%\Programs\Capy\resources\renderer`）
+- 适用版本：Capy 桌面端 Windows x64（已在 **0.13.3**、**0.14.0** 上安装验证；`%LOCALAPPDATA%\Programs\Capy\resources\renderer`）
 - 已内置约 1600 条界面词条 + 常见动态格式规则
 - 网页版 capy.ai 不受影响；托盘和应用原生菜单仍为英文
 
@@ -26,9 +26,21 @@
 
 双击 `卸载汉化.bat`，恢复原始 `_shell.html` 并删除注入脚本，然后重启 Capy。
 
-## 升级后失效
+## 升级后失效 / 更新后恢复
 
-Capy 自动升级会覆盖 `resources\renderer` 下的文件，汉化会失效。重新运行一次 `安装汉化.bat` 即可。
+Capy 自动升级会整套覆盖 `%LOCALAPPDATA%\Programs\Capy\resources\renderer`，所以更新后界面会回到英文，而且不只是注入的 `<script>` 没了：
+
+- `_shell.html` 被替换成新版原文件
+- `assets\capy-zh-cn.js` 被删除
+- 同目录的备份 `_shell.html.capy-zh-original` 也会一起被清掉
+
+这属于正常现象，不是补丁坏了。恢复步骤：
+
+1. 完全退出 Capy 桌面端（包括右下角托盘图标）。
+2. 双击本目录里的 `安装汉化.bat`（或在 PowerShell 里运行 `.\install.ps1`）。
+3. 重新打开 Capy。已经开着 Capy 的话，也可以装完后在窗口里按 `Ctrl+R` 重新加载。
+
+脚本会按新版本的 `_shell.html` 重新备份并注入，旧版本留下的备份不需要保留。如果升级幅度较大（例如界面大改），可能会有新增的英文文案没被翻译，属于词典未覆盖，不是恢复失败。
 
 ## 工作原理
 
