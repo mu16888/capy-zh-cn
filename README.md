@@ -44,12 +44,12 @@ Capy 自动升级会整套覆盖 `%LOCALAPPDATA%\Programs\Capy\resources\rendere
 
 ### 自动恢复（Windows 计划任务）
 
-如果不想每次升级后手动重装，可以注册一个每 5 分钟检查一次的计划任务，检测到补丁被覆盖就自动重新注入（执行 `auto-reapply.ps1`，无窗口）：
+如果不想每次升级后手动重装，可以注册一个**登录时**检查一次的计划任务，检测到补丁被覆盖就自动重新注入（执行 `auto-reapply.ps1`，无窗口）：
 
 ```powershell
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "<本目录>\auto-reapply.ps1"'
-$trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 5)
-Register-ScheduledTask -TaskName 'CapyZhAutoRepair' -Action $action -Trigger $trigger -Description 'Re-apply Capy zh-CN patch after auto-update' -Force
+$trigger = New-ScheduledTaskTrigger -AtLogOn
+Register-ScheduledTask -TaskName 'CapyZhAutoRepair' -Action $action -Trigger $trigger -Description 'Re-apply Capy zh-CN patch at logon' -Force
 ```
 
 取消自动恢复：
