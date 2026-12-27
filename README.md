@@ -42,6 +42,24 @@ Capy 自动升级会整套覆盖 `%LOCALAPPDATA%\Programs\Capy\resources\rendere
 
 脚本会按新版本的 `_shell.html` 重新备份并注入，旧版本留下的备份不需要保留。如果升级幅度较大（例如界面大改），可能会有新增的英文文案没被翻译，属于词典未覆盖，不是恢复失败。
 
+### 自动恢复（Windows 计划任务）
+
+如果不想每次升级后手动重装，可以注册一个每 5 分钟检查一次的计划任务，检测到补丁被覆盖就自动重新注入（执行 `auto-reapply.ps1`，无窗口）：
+
+```powershell
+$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "<本目录>\auto-reapply.ps1"'
+$trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 5)
+Register-ScheduledTask -TaskName 'CapyZhAutoRepair' -Action $action -Trigger $trigger -Description 'Re-apply Capy zh-CN patch after auto-update' -Force
+```
+
+取消自动恢复：
+
+```powershell
+Unregister-ScheduledTask -TaskName 'CapyZhAutoRepair' -Confirm:$false
+```
+
+自动恢复只改 `_shell.html` 和 `assets\capy-zh-cn.js`；已经打开的 Capy 窗口仍需按一次 `Ctrl+R` 或重开才能看到中文。
+
 ## 工作原理
 
 `capy-zh-cn.js` 是一个自包含的运行时翻译脚本：
@@ -61,6 +79,7 @@ Capy 自动升级会整套覆盖 `%LOCALAPPDATA%\Programs\Capy\resources\rendere
 | - | - |
 | `capy-zh-cn.js` | 构建好的注入脚本（含词典） |
 | `install.ps1` / `uninstall.ps1` | 安装、卸载脚本 |
+| `auto-reapply.ps1` | 升级后自动恢复脚本（配合 Windows 计划任务使用） |
 | `安装汉化.bat` / `卸载汉化.bat` | 双击入口 |
 | `src/translator-template.js` | 翻译运行时模板 |
 | `src/dict.json` | 英文 → 中文词典 |
