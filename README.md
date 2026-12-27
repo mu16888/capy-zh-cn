@@ -42,23 +42,23 @@ Capy 自动升级会整套覆盖 `%LOCALAPPDATA%\Programs\Capy\resources\rendere
 
 脚本会按新版本的 `_shell.html` 重新备份并注入，旧版本留下的备份不需要保留。如果升级幅度较大（例如界面大改），可能会有新增的英文文案没被翻译，属于词典未覆盖，不是恢复失败。
 
-### 自动恢复（Windows 计划任务）
+### 自动恢复（监听 Capy 启动）
 
-如果不想每次升级后手动重装，可以注册一个**登录时**检查一次的计划任务，检测到补丁被覆盖就自动重新注入（执行 `auto-reapply.ps1`，无窗口）：
+如果不想每次升级后手动重装，可以安装一个 **WMI 事件订阅**：只在 `Capy.exe` 进程启动时触发一次，自动运行 `auto-reapply.ps1` 检查并补回汉化，平时常驻开销为零（不是定时轮询）。需要管理员权限。
 
 ```powershell
-$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "<本目录>\auto-reapply.ps1"'
-$trigger = New-ScheduledTaskTrigger -AtLogOn
-Register-ScheduledTask -TaskName 'CapyZhAutoRepair' -Action $action -Trigger $trigger -Description 'Re-apply Capy zh-CN patch at logon' -Force
+.\install-watcher.ps1
 ```
+
+它注册的 WMI 对象：事件过滤器 `CapyZhStartFilter`（`Win32_ProcessStartTrace`，`ProcessName='Capy.exe'`）、消费者 `CapyZhStartConsumer`，以及两者的绑定。
 
 取消自动恢复：
 
 ```powershell
-Unregister-ScheduledTask -TaskName 'CapyZhAutoRepair' -Confirm:$false
+.\uninstall-watcher.ps1
 ```
 
-自动恢复只改 `_shell.html` 和 `assets\capy-zh-cn.js`；已经打开的 Capy 窗口仍需按一次 `Ctrl+R` 或重开才能看到中文。
+自动恢复只改 `_shell.html` 和 `assets\capy-zh-cn.js`；如果 Capy 窗口已经先加载了英文页面，按一次 `Ctrl+R` 或重开即可看到中文。
 
 ## 工作原理
 
@@ -79,7 +79,8 @@ Unregister-ScheduledTask -TaskName 'CapyZhAutoRepair' -Confirm:$false
 | - | - |
 | `capy-zh-cn.js` | 构建好的注入脚本（含词典） |
 | `install.ps1` / `uninstall.ps1` | 安装、卸载脚本 |
-| `auto-reapply.ps1` | 升级后自动恢复脚本（配合 Windows 计划任务使用） |
+| `auto-reapply.ps1` | 升级后自动恢复脚本 |
+| `install-watcher.ps1` / `uninstall-watcher.ps1` | 安装/移除监听 Capy 启动的 WMI 事件订阅 |
 | `安装汉化.bat` / `卸载汉化.bat` | 双击入口 |
 | `src/translator-template.js` | 翻译运行时模板 |
 | `src/dict.json` | 英文 → 中文词典 |
