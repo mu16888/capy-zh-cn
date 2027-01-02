@@ -5,8 +5,9 @@ $scriptPath = Join-Path $PSScriptRoot "auto-reapply.ps1"
 $ns = "root/subscription"
 
 # WMI 消费者命令行对中文路径支持不好，写一个纯 ASCII 路径的小包装脚本转发过去
+# WMI 消费者运行在 SYSTEM 身份下，%LOCALAPPDATA% 指向 SYSTEM 的目录，所以显式传入当前用户的值
 $wrapperPath = Join-Path ([System.IO.Path]::GetPathRoot($PSScriptRoot)) "CapyZhAutoRepair.ps1"
-$wrapper = '& "' + $scriptPath + '"'
+$wrapper = '$env:LOCALAPPDATA = "' + $env:LOCALAPPDATA + '"' + "`r`n" + '& "' + $scriptPath + '"'
 [System.IO.File]::WriteAllText($wrapperPath, $wrapper, (New-Object System.Text.UTF8Encoding($true)))
 
 # 清理已有的同名订阅
